@@ -1,0 +1,53 @@
+{
+  "containers": [
+    "Основное",
+    "Уют"
+  ],
+  "cards": [
+    {
+      "id": "carnation",
+      "title": "Гвоздика 30°",
+      "container": "Основное",
+      "color": "pink",
+      "duration": 8,
+      "builtin": "carnation",
+      "preview": "  .~*+~.\n(я тебя)\n  '\\|/'"
+    },
+    {
+      "id": "heart",
+      "title": "Сердце 3D",
+      "container": "Основное",
+      "color": "red",
+      "duration": 8,
+      "builtin": "heart",
+      "preview": " .** **.\n*#%#%#%*\n  *#%*\n   *"
+    },
+    {
+      "id": "cats",
+      "title": "Коты и Challenger",
+      "container": "Основное",
+      "color": "car",
+      "duration": 8.4,
+      "builtin": "cats",
+      "preview": "/\\_/\\ <3 /\\_/\\\n[==] R/T [==]"
+    },
+    {
+      "id": "love",
+      "title": "Я тебя люблю",
+      "container": "Основное",
+      "color": "glow",
+      "duration": 6,
+      "builtin": "love",
+      "preview": "Я Т Е Б Я\nЛ Ю Б Л Ю"
+    },
+    {
+      "id": "evening",
+      "title": "Тёплый вечер",
+      "container": "Уют",
+      "color": "cream",
+      "duration": 7,
+      "builtin": "evening",
+      "preview": "  ( )\n| <3 <3 |]"
+    }
+  ]
+}
