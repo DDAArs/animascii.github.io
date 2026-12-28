@@ -195,7 +195,7 @@
       <strong id="viewer-title"></strong>
       <div class="row">
         <button id="btn-viewer-gif" type="button">GIF</button>
-        <button id="btn-viewer-share" type="button" hidden>Скинуть</button>
+        <button id="btn-viewer-share" type="button" hidden>Скачать GIF</button>
         <button id="btn-loop-all" type="button">Цикл всех: выкл</button>
       </div>
     </div>
@@ -553,7 +553,7 @@
         }).join("\n");
       }
 
-      // --- GIF экспорт + сохранение в галерею + повторная отправка ---
+      // --- Прямое скачивание GIF с сайта ---
       function gridToCanvas(grid, cls, isCarn) {
         const cellW = 8, cellH = 12, pad = 10;
         const canvas = document.createElement("canvas");
@@ -661,42 +661,19 @@
         return new Blob([new Uint8Array(out)], { type: "image/gif" });
       }
 
-      function downloadBlob(blob, fileName) {
-        const url = URL.createObjectURL(blob);
+      function triggerDownload(url, fileName) {
         const a = document.createElement("a");
         a.href = url;
         a.download = fileName;
+        document.body.appendChild(a);
         a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        a.remove();
       }
 
-      async function saveGifToGalleryOrDownload(file, blob) {
-        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ title: file.name, text: "ASCII-гифка", files: [file] });
-            return;
-          } catch (err) {
-            if (err && err.name === "AbortError") return;
-          }
-        }
-        downloadBlob(blob, file.name);
-      }
-
-      async function shareExistingGif(cardId) {
+      function downloadExistingGif(cardId) {
         const item = gifCache.get(cardId);
         if (!item) return;
-        if (navigator.share && navigator.canShare && navigator.canShare({ files: [item.file] })) {
-          try {
-            await navigator.share({ title: item.file.name, files: [item.file] });
-            return;
-          } catch (_) {}
-        }
-        downloadBlob(item.blob, item.file.name);
-        const shareUrl = encodeURIComponent(location.href);
-        const text = encodeURIComponent(`Гифка "${item.file.name}" сохранена — прикрепи её в чат`);
-        const tgShare = `https://t.me/share/url?url=${shareUrl}&text=${text}`;
-        if (tg && typeof tg.openTelegramLink === "function") tg.openTelegramLink(tgShare);
-        else window.open(tgShare, "_blank", "noopener");
+        triggerDownload(item.url, item.name);
       }
 
       const gridEl = document.getElementById("cards-grid");
@@ -734,15 +711,15 @@
 
           const blob = encodeGif(gw, gh, frames, delayCs);
           const safeName = `${(card.title || "card").replace(/[^a-zа-яё0-9_-]+/gi, "_")}.gif`;
-          const file = new File([blob], safeName, { type: "image/gif" });
+          const url = URL.createObjectURL(blob);
 
           const prev = gifCache.get(card.id);
           if (prev && prev.url) URL.revokeObjectURL(prev.url);
-          gifCache.set(card.id, { file, blob, name: safeName, url: URL.createObjectURL(blob) });
+          gifCache.set(card.id, { blob, name: safeName, url });
 
           renderShop();
           syncViewerShareBtn();
-          await saveGifToGalleryOrDownload(file, blob);
+          triggerDownload(url, safeName);
         } finally {
           if (btnEl) { btnEl.disabled = false; btnEl.textContent = prevText; }
         }
@@ -809,7 +786,7 @@
               <div class="actions">
                 <button class="primary" type="button" data-open="${attr(c.id)}">Открыть</button>
                 <button type="button" data-gif="${attr(c.id)}">GIF</button>
-                ${hasGif ? `<button type="button" data-share-gif="${attr(c.id)}">Скинуть</button>` : ""}
+                ${hasGif ? `<button type="button" data-share-gif="${attr(c.id)}">Скачать GIF</button>` : ""}
                 ${isLocal ? `<button type="button" data-del="${attr(c.id)}">Удалить</button>` : ""}
               </div>
             </article>
@@ -881,7 +858,7 @@
           const card = cards.find(c => c.id === gifId);
           if (card) exportCardToGif(card, e.target);
         }
-        if (shareGifId) shareExistingGif(shareGifId);
+        if (shareGifId) downloadExistingGif(shareGifId);
         if (renameId) {
           const inp = e.target.closest(".card")?.querySelector("input");
           if (inp) saveTitle(renameId, inp.value);
@@ -889,6 +866,8 @@
         if (delId) {
           localState.cards = localState.cards.filter(c => c.id !== delId);
           delete localState.titles[delId];
+          const prev = gifCache.get(delId);
+          if (prev && prev.url) URL.revokeObjectURL(prev.url);
           gifCache.delete(delId);
           saveLocal();
           renderShop();
@@ -907,7 +886,7 @@
         if (card) exportCardToGif(card, btnViewerGif);
       };
       btnViewerShare.onclick = () => {
-        if (currentCardId) shareExistingGif(currentCardId);
+        if (currentCardId) downloadExistingGif(currentCardId);
       };
 
       document.getElementById("btn-back").onclick = closeViewer;
