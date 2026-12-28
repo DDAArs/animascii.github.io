@@ -3,31 +3,127 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ASCII Anim</title>
+  <title>Витрина открыток</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
-      width: 100%;
-      height: 100%;
+      min-height: 100%;
       background: #0c0c0e;
-      color: #e6e6e6;
-      font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+      color: #eef0f6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 14px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 650; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, input, select, textarea {
+      font: inherit;
+      color: #eef0f6;
+      background: #161822;
+      border: 1px solid #2e3346;
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    button { cursor: pointer; transition: border-color .15s, background .15s; }
+    button:hover { border-color: #ff87af; }
+    button.active { background: #361929; border-color: #ff87af; color: #ffd1e3; }
+    button.primary { background: #4a1e35; border-color: #ff87af; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #12141c;
+      border: 1px solid #262b3b;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .thumb {
+      height: 112px;
+      border-radius: 10px;
+      background: #070709;
+      border: 1px solid #1e2230;
       display: flex;
       align-items: center;
       justify-content: center;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 12px;
+      white-space: pre;
       overflow: hidden;
+      padding: 8px;
+    }
+    .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #9ca4ba; }
+    .title { font-size: 15px; font-weight: 600; }
+    .actions { display: flex; gap: 8px; margin-top: auto; }
+    .actions button { flex: 1; }
+
+    #viewer {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding-top: 8px;
+    }
+    #viewer.open { display: flex; }
+    .viewer-bar {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
     #screen {
       margin: 0;
-      padding: 12px;
+      padding: 14px;
       background: #070709;
       border: 1px solid #22252f;
-      border-radius: 10px;
+      border-radius: 12px;
       line-height: 1.05;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
       font-size: clamp(6px, 1.5vw, 13px);
       max-width: 100%;
       white-space: pre;
+      overflow: auto;
+    }
+
+    .panel {
+      background: #12141c;
+      border: 1px solid #262b3b;
+      border-radius: 14px;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel.open { display: flex; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
     }
     .pink  { color: #ff87af; }
     .rose  { color: #d70087; }
@@ -36,133 +132,71 @@
     .cream { color: #fff7d6; }
     .car   { color: #ff5a36; }
     .glow  { color: #ffd1e3; }
-
-    /* Компактная кнопка меню */
-    #menu-toggle {
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      z-index: 20;
-      background: rgba(24, 26, 34, 0.88);
-      color: #ffd1e3;
-      border: 1px solid #393e52;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font: inherit;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    #drawer {
-      position: fixed;
-      top: 46px;
-      right: 10px;
-      width: min(380px, calc(100vw - 20px));
-      max-height: calc(100vh - 60px);
-      overflow: auto;
-      z-index: 20;
-      background: #12141b;
-      border: 1px solid #2e3344;
-      border-radius: 12px;
-      padding: 12px;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 13px;
-    }
-    #drawer.open { display: flex; }
-    .row { display: flex; gap: 6px; flex-wrap: wrap; }
-    input, select, textarea, button.ui {
-      font: inherit;
-      border-radius: 8px;
-      border: 1px solid #343a4e;
-      background: #0b0d12;
-      color: #f0f2f7;
-      padding: 7px 9px;
-    }
-    textarea {
-      width: 100%;
-      min-height: 110px;
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 12px;
-      resize: vertical;
-    }
-    button.ui { cursor: pointer; background: #1c202c; }
-    button.ui.primary { background: #4a1e35; border-color: #ff87af; }
-    .card-item {
-      border: 1px solid #262b3b;
-      border-radius: 8px;
-      padding: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      background: #0d0f15;
-    }
-    .muted { color: #9aa2b8; font-size: 12px; }
   </style>
 </head>
 <body>
-  <button id="menu-toggle" type="button">Открытки</button>
+  <div class="wrap" id="shop">
+    <header>
+      <h1>Открытки</h1>
+      <div class="row">
+        <button id="btn-toggle-creator" type="button">+ Добавить открытку</button>
+      </div>
+    </header>
 
-  <aside id="drawer">
-    <div class="row">
-      <select id="container-filter" style="flex:1">
-        <option value="__all__">Все контейнеры</option>
-      </select>
-      <button id="btn-play-filter" class="ui primary" type="button">Цикл</button>
+    <div class="tabs" id="container-tabs"></div>
+
+    <section class="panel" id="creator-panel">
+      <div class="row">
+        <input id="new-container" placeholder="Новый контейнер..." style="flex:1; min-width:180px" />
+        <button id="btn-add-container" type="button">Создать контейнер</button>
+      </div>
+      <div class="row">
+        <input id="card-title" placeholder="Название открытки" style="flex:2; min-width:200px" />
+        <select id="card-container"></select>
+        <select id="card-color">
+          <option value="glow">glow</option>
+          <option value="pink">pink</option>
+          <option value="red">red</option>
+          <option value="cream">cream</option>
+          <option value="car">car</option>
+        </select>
+        <input id="card-dur" type="number" min="2" max="30" value="7" style="width:76px" title="Секунд" />
+      </div>
+      <textarea id="card-art" placeholder="Вставь ASCII-арт или текст открытки..."></textarea>
+      <div class="row">
+        <button id="btn-save-card" class="primary" type="button">Сохранить в контейнер</button>
+        <button id="btn-export" type="button">Экспорт JSON</button>
+        <button id="btn-import" type="button">Импорт JSON</button>
+        <button id="btn-reset-local" type="button">Сбросить локальные</button>
+        <input id="import-file" type="file" accept="application/json" hidden />
+      </div>
+    </section>
+
+    <main class="grid" id="cards-grid"></main>
+  </div>
+
+  <div id="viewer">
+    <div class="viewer-bar">
+      <button id="btn-back" type="button">← На витрину</button>
+      <strong id="viewer-title"></strong>
+      <button id="btn-loop-container" type="button">Цикл контейнера: выкл</button>
     </div>
-
-    <div class="row">
-      <input id="new-container" placeholder="Новый контейнер..." style="flex:1" />
-      <button id="btn-add-container" class="ui" type="button">+ Контейнер</button>
-    </div>
-
-    <div id="cards-list"></div>
-
-    <hr style="width:100%; border:0; border-top:1px solid #262b3b; margin:2px 0;" />
-
-    <strong>Новая открытка</strong>
-    <input id="card-title" placeholder="Название (например, Кофе и утро)" />
-    <div class="row">
-      <select id="card-container" style="flex:1"></select>
-      <select id="card-color">
-        <option value="glow">glow</option>
-        <option value="pink">pink</option>
-        <option value="red">red</option>
-        <option value="cream">cream</option>
-        <option value="car">car</option>
-      </select>
-      <input id="card-dur" type="number" min="2" max="30" value="6" style="width:68px" title="Секунд" />
-    </div>
-    <textarea id="card-art" placeholder="Вставь ASCII-арт или текст открытки..."></textarea>
-    <div class="row">
-      <button id="btn-save-card" class="ui primary" type="button" style="flex:1">Добавить в контейнер</button>
-      <button id="btn-export" class="ui" type="button">Экспорт</button>
-      <button id="btn-import" class="ui" type="button">Импорт</button>
-      <input id="import-file" type="file" accept="application/json" hidden />
-    </div>
-    <span class="muted">Сохраняется в браузере (localStorage). Для GitHub можно экспортировать JSON.</span>
-  </aside>
-
-  <pre id="screen"></pre>
+    <pre id="screen"></pre>
+  </div>
 
   <script>
     (function () {
       const tg = window.Telegram && window.Telegram.WebApp;
       if (tg) { tg.ready(); tg.expand(); }
 
-      const screen = document.getElementById("screen");
       const W = 78, H = 28;
       const RAMP = " .:-=+*#%@";
       const DISSOLVE = " .:-=+*#";
-      const FADE_DUR = 1.2;
-      const STORAGE_KEY = "ascii_cards_v1";
+      const FADE_DUR = 1.0;
+      const LOCAL_KEY = "ascii_store_local_v1";
 
       function makeCanvas(fill) {
-        const g = [];
-        for (let y = 0; y < H; y++) g.push(new Array(W).fill(fill || " "));
-        return g;
+        return Array.from({ length: H }, () => new Array(W).fill(fill || " "));
       }
       function blitText(grid, x, y, text) {
         if (y < 0 || y >= H) return;
@@ -172,10 +206,9 @@
         }
       }
       function blitSprite(grid, x0, y0, lines) {
-        for (let dy = 0; dy < lines.length; dy++) blitText(grid, x0, y0 + dy, lines[dy]);
+        lines.forEach((line, dy) => blitText(grid, x0, y0 + dy, line));
       }
 
-      // --- Встроенные сцены ---
       function sceneCarnation(progress, t) {
         const grid = makeCanvas(" ");
         const phrase = "я тебя люблю ";
@@ -184,22 +217,11 @@
         const tilt = 30 * Math.PI / 180;
         const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
         const sway = 0.08 * Math.sin(t * 1.7);
-
         const stemTop = cy + 4;
         for (let y = stemTop; y < H - 2; y++) {
           const sx = (cx + Math.sin((y - stemTop) * 0.28 + t * 1.2) * 1.2) | 0;
-          if (sx >= 0 && sx < W) {
-            grid[y][sx] = (y % 2 === 0) ? "|" : ":";
-            if (y === stemTop + 3 && sx - 6 >= 0) blitText(grid, sx - 6, y, "<--/ ");
-            if (y === stemTop + 6 && sx + 1 < W) blitText(grid, sx + 1, y, " \\-->");
-          }
+          if (sx >= 0 && sx < W) grid[y][sx] = (y % 2 === 0) ? "|" : ":";
         }
-        const calyxY = cy + 3, calyxW = (3 + 2 * bloom) | 0;
-        for (let dx = -calyxW; dx <= calyxW; dx++) {
-          blitText(grid, cx + dx, calyxY, dx % 2 === 0 ? "^" : "v");
-          if (Math.abs(dx) < calyxW) blitText(grid, cx + dx, calyxY + 1, dx < 0 ? "\\" : "/");
-        }
-
         const layers = 4;
         let pIdx = 0;
         for (let layer = 0; layer < layers; layer++) {
@@ -208,35 +230,20 @@
           const ryMax = (2.2 + 5.2 * bloom) * (0.42 + 0.58 * lf);
           const yShift = -layer * (1.0 + 0.9 * bloom) * sinT;
           const shade = 0.22 * (layers - 1 - layer);
-          for (let y = 0; y < H; y++) {
-            for (let x = 0; x < W; x++) {
-              const dx = (x - cx) / 1.85;
-              const dy = y - (cy + yShift);
-              const u = dx;
-              const v = dy * cosT + (layer - 1.5) * 0.85 * sinT;
-              const angle = Math.atan2(v, u) + sway * (0.4 + 0.2 * layer);
-              const ruffle = 1.0 + 0.14 * Math.sin(angle * 10 + layer * 1.3) + 0.06 * Math.cos(angle * 18);
-              const normR = Math.hypot(u / Math.max(rxMax, 0.5), v / Math.max(ryMax * cosT + 1.3, 0.5));
-              if (normR <= ruffle) {
-                const light = (-dx * 0.03 - dy * 0.05) + 0.55 - shade;
-                const edge = normR / Math.max(ruffle, 0.001);
-                let ch;
-                if (edge > 0.94) ch = light < 0.35 ? "+" : ((x + layer) % 2 === 0 ? "^" : "~");
-                else if (edge > 0.83) ch = light < 0.5 ? ":" : ".";
-                else {
-                  const pch = phrase[pIdx++ % phrase.length];
-                  if (light < 0.22 && pch !== " ") ch = (x + y) % 2 === 0 ? "=" : "-";
-                  else if (light < 0.34 && pch !== " ") ch = (x + y) % 3 === 0 ? ":" : pch;
-                  else ch = pch;
-                }
-                grid[y][x] = ch;
-              }
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const dx = (x - cx) / 1.85, dy = y - (cy + yShift);
+            const v = dy * cosT + (layer - 1.5) * 0.85 * sinT;
+            const angle = Math.atan2(v, dx) + sway * (0.4 + 0.2 * layer);
+            const ruffle = 1.0 + 0.14 * Math.sin(angle * 10 + layer * 1.3) + 0.06 * Math.cos(angle * 18);
+            const normR = Math.hypot(dx / Math.max(rxMax, 0.5), v / Math.max(ryMax * cosT + 1.3, 0.5));
+            if (normR <= ruffle) {
+              const light = (-dx * 0.03 - dy * 0.05) + 0.55 - shade;
+              const edge = normR / Math.max(ruffle, 0.001);
+              if (edge > 0.94) grid[y][x] = light < 0.35 ? "+" : "~";
+              else if (edge > 0.83) grid[y][x] = light < 0.5 ? ":" : ".";
+              else grid[y][x] = phrase[pIdx++ % phrase.length];
             }
           }
-        }
-        if (bloom > 0.45) {
-          const core = ((t * 3) | 0) % 2 === 0 ? "*" : "+";
-          blitText(grid, cx - 1, (cy - 1.5 * bloom) | 0, " " + core + " ");
         }
         return grid;
       }
@@ -246,7 +253,6 @@
         const a = px * px + (9 / 4) * y2 + z2 - 1;
         return a * a * a - px * px * z2 * pz - (9 / 80) * y2 * z2 * pz;
       }
-
       function sceneHeart(t) {
         const grid = makeCanvas(" ");
         const angle = t * 1.35, cosA = Math.cos(angle), sinA = Math.sin(angle);
@@ -268,8 +274,7 @@
                 const gz = heartSdf(px, py, pz + eps) - heartSdf(px, py, pz - eps);
                 const gl = Math.hypot(gx, gy, gz) + 1e-6;
                 const diff = (gx / gl) * lx + (gy / gl) * ly + (gz / gl) * lz;
-                const spec = Math.pow(Math.max(0, diff), 3);
-                const light = Math.max(0, Math.min(1, 0.22 + 0.65 * Math.max(0, diff) + 0.35 * spec));
+                const light = Math.max(0, Math.min(1, 0.22 + 0.65 * Math.max(0, diff) + 0.35 * Math.pow(Math.max(0, diff), 3)));
                 grid[sy][sx] = RAMP[(light * (RAMP.length - 1)) | 0];
                 break;
               }
@@ -282,74 +287,43 @@
       function catSprite(step, facing, tailUp, blink) {
         const ll = step % 2 === 0 ? "/" : "|", lr = step % 2 === 0 ? "\\" : "|";
         const eye = blink ? "-" : "o";
-        if (facing === "right") {
-          const tail = tailUp ? "  __/" : "  ___";
-          return [" /\\_/\\ ", "( " + eye + "." + eye + " )", " > ^ < ", "/  ~  \\", "|     |" + tail, " " + ll + "   " + lr];
-        }
-        const tail = tailUp ? "\\__  " : "___  ";
-        return [" /\\_/\\ ", "( " + eye + "." + eye + " )", " > ^ < ", "/  ~  \\", tail + "|     |", " " + ll + "   " + lr];
+        const tail = facing === "right" ? (tailUp ? "  __/" : "  ___") : (tailUp ? "\\__  " : "___  ");
+        return facing === "right"
+          ? [" /\\_/\\ ", `( ${eye}.${eye} )`, " > ^ < ", "/  ~  \\", `|     |${tail}`, ` ${ll}   ${lr}`]
+          : [" /\\_/\\ ", `( ${eye}.${eye} )`, " > ^ < ", "/  ~  \\", `${tail}|     |`, ` ${ll}   ${lr}`];
       }
-
       function challenger2dSprite(dir, wheelTick) {
         const w = wheelTick % 2 === 0 ? "o" : "x";
-        if (dir >= 0) {
-          return [
-            "         ______------------____        ",
-            "       /  /   |     |     |    \\ \\     ",
-            "  ____/  /____|_____|_____|_____\\ \\___ ",
-            " /  [==]  CHALLENGER R/T   (o)   [==] \\",
-            "|  |====|========================|====||",
-            " \\___(" + w + ")_______________________(" + w + ")__/"
-          ];
-        }
-        return [
-          "        ____------------______         ",
-          "     / /    |     |     |   \\  \\       ",
-          " ___/ /_____|_____|_____|____\\  \\____  ",
-          "/ [==]   (o)   CHALLENGER R/T  [==]  \\ ",
-          "||====|========================|====|  |",
-          " \\__(" + w + ")_______________________(" + w + ")___/ "
-        ];
+        return dir >= 0
+          ? [
+              "         ______------------____        ",
+              "       /  /   |     |     |    \\ \\     ",
+              "  ____/  /____|_____|_____|_____\\ \\___ ",
+              " /  [==]  CHALLENGER R/T   (o)   [==] \\",
+              "|  |====|========================|====||",
+              ` \\___(${w})_______________________(${w})__/`
+            ]
+          : [
+              "        ____------------______         ",
+              "     / /    |     |     |   \\  \\       ",
+              " ___/ /_____|_____|_____|____\\  \\____  ",
+              "/ [==]   (o)   CHALLENGER R/T  [==]  \\ ",
+              "||====|========================|====|  |",
+              ` \\__(${w})_______________________(${w})___/ `
+            ];
       }
-
-      function drawSmallHeart(grid, cx, cy, big) {
-        if (big) {
-          blitSprite(grid, cx - 3, cy - 2, [
-            " .** **.",
-            "*  * *  *",
-            "*   *   *",
-            " *     * ",
-            "  *   *  ",
-            "   * *   ",
-            "    *    "
-          ]);
-        } else {
-          blitSprite(grid, cx - 2, cy - 1, [
-            " .*. .*.",
-            "*   *   *",
-            " *     * ",
-            "  *   *  ",
-            "    *    "
-          ]);
-        }
-      }
-
       function sceneCatsChallenger(progress, t) {
         const grid = makeCanvas(" ");
-        const floorY = H - 7, groundY = Math.min(H - 1, floorY + 5);
+        const floorY = H - 7, groundY = H - 2;
         for (let x = 0; x < W; x++) grid[groundY][x] = (x % 4 === 0) ? "=" : "-";
-
-        const catBX = (W / 2 + 5) | 0;
-        const startAX = 6, targetAX = catBX - 8;
-        let catAX = targetAX, walking = false, showHeart = false, bigHeart = false;
-        let carX = null, carDir = -1, catsInCar = false;
-
+        const catBX = (W / 2 + 5) | 0, startAX = 6, targetAX = catBX - 8;
+        let catAX = targetAX, walking = false, showHeart = false, carX = null, carDir = -1, catsInCar = false;
         if (progress < 0.30) {
           const p = progress / 0.30;
           catAX = Math.round(startAX + (targetAX - startAX) * p);
           walking = p < 0.99;
         } else if (progress < 0.52) {
-          catAX = targetAX; showHeart = true; bigHeart = Math.sin(t * 6) > 0;
+          catAX = targetAX; showHeart = true;
         } else if (progress < 0.72) {
           const p = (progress - 0.52) / 0.20;
           catAX = targetAX; showHeart = true;
@@ -362,38 +336,27 @@
           carX = Math.round((targetAX - 6) + (W + 10 - (targetAX - 6)) * p);
           catsInCar = true;
         }
-
         if (!catsInCar) {
           blitSprite(grid, catBX, floorY - 1, catSprite(1, "left", !walking, ((t * 2.5) | 0) % 9 === 0));
           blitSprite(grid, catAX, floorY - 1 + (walking && ((t * 8) | 0) % 2 === 0 ? -1 : 0), catSprite((t * 7) | 0, "right", !walking, false));
         }
-        if (showHeart && !catsInCar) {
-          drawSmallHeart(grid, Math.round((catAX + catBX) / 2) + 3, floorY - 3, bigHeart);
-        }
+        if (showHeart && !catsInCar) blitText(grid, Math.round((catAX + catBX) / 2) + 2, floorY - 2, "<3");
         if (carX !== null) {
           blitSprite(grid, carX, floorY, challenger2dSprite(carDir, (t * 10) | 0));
           if (catsInCar) blitText(grid, carX + 14, floorY - 1, "  * *  ");
         }
         return grid;
       }
-
       function sceneLoveBanner() {
         const grid = makeCanvas(" ");
-        const subtitle = "Я   Т Е Б Я   Л Ю Б Л Ю";
-        blitText(grid, Math.max(0, ((W - subtitle.length) / 2) | 0), (H / 2) | 0, subtitle);
+        const sub = "Я   Т Е Б Я   Л Ю Б Л Ю";
+        blitText(grid, Math.max(0, ((W - sub.length) / 2) | 0), (H / 2) | 0, sub);
         return grid;
       }
-
       function sceneWarmEvening(progress, t) {
         const grid = makeCanvas(" ");
         const steam = Math.sin(t * 3) > 0 ? ["  ( )  ", "   )   "] : ["   )   ", "  ( )  "];
-        const mug = [
-          "  .---------.  ",
-          "  |         |] ",
-          "  |  <3 <3  |] ",
-          "  |         |] ",
-          "  `---------'  "
-        ];
+        const mug = ["  .---------.  ", "  |         |] ", "  |  <3 <3  |] ", "  |         |] ", "  `---------'  "];
         const cx = ((W - 15) / 2) | 0;
         blitSprite(grid, cx, 6, steam);
         blitSprite(grid, cx, 9, mug);
@@ -401,15 +364,13 @@
         blitText(grid, Math.max(0, ((W - msg.length) / 2) | 0), 17, msg);
         return grid;
       }
-
       function renderStaticCard(card) {
         const grid = makeCanvas(" ");
         const lines = String(card.art || "").split("\n").slice(0, H - 2);
         const y0 = Math.max(1, ((H - lines.length) / 2) | 0);
         lines.forEach((line, i) => {
           const trimmed = line.slice(0, W - 2);
-          const x0 = Math.max(1, ((W - trimmed.length) / 2) | 0);
-          blitText(grid, x0, y0 + i, trimmed);
+          blitText(grid, Math.max(1, ((W - trimmed.length) / 2) | 0), y0 + i, trimmed);
         });
         return grid;
       }
@@ -417,29 +378,42 @@
       const DEFAULT_STATE = {
         containers: ["Основное", "Уют"],
         cards: [
-          { id: "carnation", title: "Гвоздика 30°", container: "Основное", color: "pink", duration: 8.4, builtin: "carnation" },
-          { id: "heart", title: "Сердце 3D", container: "Основное", color: "red", duration: 8.4, builtin: "heart" },
-          { id: "cats", title: "Коты и Challenger", container: "Основное", color: "car", duration: 8.4, builtin: "cats" },
-          { id: "love", title: "Я тебя люблю", container: "Основное", color: "glow", duration: 8.4, builtin: "love" },
-          { id: "evening", title: "Тёплый вечер", container: "Уют", color: "cream", duration: 7.0, builtin: "evening" }
+          { id: "carnation", title: "Гвоздика 30°", container: "Основное", color: "pink", duration: 8, builtin: "carnation", preview: "  .~*+~.\n(я тебя)\n  '\\|/'" },
+          { id: "heart", title: "Сердце 3D", container: "Основное", color: "red", duration: 8, builtin: "heart", preview: " .** **.\n*#%#%#%*\n  *#%*\n   *" },
+          { id: "cats", title: "Коты и Challenger", container: "Основное", color: "car", duration: 8.4, builtin: "cats", preview: "/\\_/\\ <3 /\\_/\\\n[==] R/T [==]" },
+          { id: "love", title: "Я тебя люблю", container: "Основное", color: "glow", duration: 6, builtin: "love", preview: "Я Т Е Б Я\nЛ Ю Б Л Ю" },
+          { id: "evening", title: "Тёплый вечер", container: "Уют", color: "cream", duration: 7, builtin: "evening", preview: "  ( )\n| <3 <3 |]" }
         ]
       };
 
-      function loadState() {
+      function loadLocal() {
         try {
-          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          const raw = JSON.parse(localStorage.getItem(LOCAL_KEY));
           if (raw && Array.isArray(raw.cards) && Array.isArray(raw.containers)) return raw;
         } catch (_) {}
-        return structuredClone ? structuredClone(DEFAULT_STATE) : JSON.parse(JSON.stringify(DEFAULT_STATE));
+        return { containers: [], cards: [] };
+      }
+      function saveLocal(localState) {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(localState));
+      }
+      function mergeStates(base, extra) {
+        const containers = Array.from(new Set([...(base.containers || []), ...(extra.containers || [])]));
+        const byId = new Map();
+        for (const c of (base.cards || [])) byId.set(c.id, c);
+        for (const c of (extra.cards || [])) byId.set(c.id, c);
+        return { containers, cards: Array.from(byId.values()) };
       }
 
-      let state = loadState();
-      let activeFilter = "__all__";
-      let elapsed = 0, last = performance.now();
+      let remoteState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      let localState = loadLocal();
+      let state = mergeStates(remoteState, localState);
 
-      function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      }
+      let activeContainer = "Все";
+      let currentCardId = null;
+      let loopContainer = false;
+      let elapsed = 0, last = performance.now(), rafId = null;
+
+      function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
       function evalCard(card, p, t) {
         if (card.builtin === "carnation") return sceneCarnation(p, t);
@@ -472,109 +446,176 @@
         }
         return out;
       }
-      function esc(s) {
-        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      }
-      function renderColored(grid, card, isCarnation) {
+
+      function renderColored(grid, card) {
         const cls = card.color || "glow";
+        const isCarn = card.builtin === "carnation";
         const stemStart = (H / 2 + 2) | 0;
         return grid.map((row, y) => {
           const line = esc(row.join(""));
-          if (isCarnation && y >= stemStart) return '<span class="stem">' + line + "</span>";
-          if (isCarnation && y === stemStart - 1) return '<span class="rose">' + line + "</span>";
-          return '<span class="' + cls + '">' + line + "</span>";
+          if (isCarn && y >= stemStart) return `<span class="stem">${line}</span>`;
+          if (isCarn && y === stemStart - 1) return `<span class="rose">${line}</span>`;
+          return `<span class="${cls}">${line}</span>`;
         }).join("\n");
       }
 
-      // --- UI меню ---
-      const toggleBtn = document.getElementById("menu-toggle");
-      const drawer = document.getElementById("drawer");
-      const filterSel = document.getElementById("container-filter");
+      const tabsEl = document.getElementById("container-tabs");
+      const gridEl = document.getElementById("cards-grid");
       const cardContainerSel = document.getElementById("card-container");
-      const cardsList = document.getElementById("cards-list");
+      const shopEl = document.getElementById("shop");
+      const viewerEl = document.getElementById("viewer");
+      const screenEl = document.getElementById("screen");
+      const viewerTitle = document.getElementById("viewer-title");
+      const btnLoop = document.getElementById("btn-loop-container");
 
-      toggleBtn.onclick = () => drawer.classList.toggle("open");
+      function renderShop() {
+        const containers = ["Все", ...state.containers];
+        tabsEl.innerHTML = containers.map(c =>
+          `<button class="${c === activeContainer ? "active" : ""}" data-tab="${esc(c)}">${esc(c)}</button>`
+        ).join("");
 
-      function refreshUI() {
-        filterSel.innerHTML = '<option value="__all__">Все контейнеры</option>' +
-          state.containers.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-        filterSel.value = activeFilter;
+        cardContainerSel.innerHTML = state.containers.map(c =>
+          `<option value="${esc(c)}">${esc(c)}</option>`
+        ).join("");
 
-        cardContainerSel.innerHTML = state.containers
-          .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-
-        const list = activeFilter === "__all__"
+        const cards = activeContainer === "Все"
           ? state.cards
-          : state.cards.filter(c => c.container === activeFilter);
+          : state.cards.filter(c => c.container === activeContainer);
 
-        cardsList.innerHTML = list.map((c, idx) => `
-          <div class="card-item">
-            <div>
-              <div><strong>${esc(c.title)}</strong></div>
-              <div class="muted">${esc(c.container)} · ${c.duration || 6}с</div>
-            </div>
-            <div class="row">
-              <button class="ui" data-jump="${idx}">Показать</button>
-              ${c.builtin ? "" : `<button class="ui" data-del="${c.id}">×</button>`}
-            </div>
-          </div>
-        `).join("") || '<div class="muted">Контейнер пуст</div>';
+        gridEl.innerHTML = cards.map(c => {
+          const isLocal = localState.cards.some(x => x.id === c.id);
+          return `
+            <article class="card">
+              <div class="thumb ${esc(c.color || "glow")}">${esc(c.preview || (c.art || "").slice(0, 140))}</div>
+              <div class="title">${esc(c.title)}</div>
+              <div class="meta"><span>${esc(c.container)}</span><span>${c.duration || 6} сек</span></div>
+              <div class="actions">
+                <button class="primary" data-open="${esc(c.id)}">Открыть</button>
+                ${(c.builtin || !isLocal) ? "" : `<button data-del="${esc(c.id)}">Удалить</button>`}
+              </div>
+            </article>
+          `;
+        }).join("") || `<div style="color:#9ca4ba">В этом контейнере пока нет открыток.</div>`;
       }
+
+      function openViewer(cardId) {
+        currentCardId = cardId;
+        elapsed = 0;
+        last = performance.now();
+        shopEl.style.display = "none";
+        viewerEl.classList.add("open");
+        const card = state.cards.find(c => c.id === cardId) || state.cards[0];
+        viewerTitle.textContent = card ? card.title : "";
+        btnLoop.textContent = `Цикл контейнера: ${loopContainer ? "вкл" : "выкл"}`;
+        if (!rafId) rafId = requestAnimationFrame(frame);
+      }
+
+      function closeViewer() {
+        viewerEl.classList.remove("open");
+        shopEl.style.display = "flex";
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      }
+
+      function frame(now) {
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        elapsed += dt;
+
+        const pool = activeContainer === "Все"
+          ? state.cards
+          : state.cards.filter(c => c.container === activeContainer);
+        const list = pool.length ? pool : state.cards;
+
+        let cardA, cardB, p, alpha = 0;
+        if (loopContainer && list.length > 1) {
+          const durs = list.map(c => Math.max(2.5, c.duration || 6));
+          const total = durs.reduce((a, b) => a + b, 0);
+          let pos = elapsed % total, idx = 0;
+          while (idx < list.length - 1 && pos >= durs[idx]) { pos -= durs[idx]; idx++; }
+          cardA = list[idx];
+          cardB = list[(idx + 1) % list.length];
+          const dur = durs[idx];
+          const fadeStart = Math.max(0.5, dur - FADE_DUR);
+          p = Math.min(1, pos / fadeStart);
+          if (pos >= fadeStart) alpha = (pos - fadeStart) / Math.max(0.001, dur - fadeStart);
+          viewerTitle.textContent = `${cardA.title} (${cardA.container})`;
+        } else {
+          cardA = state.cards.find(c => c.id === currentCardId) || list[0];
+          cardB = cardA;
+          const dur = Math.max(2.5, cardA.duration || 6);
+          p = (elapsed % dur) / dur;
+          viewerTitle.textContent = cardA.title;
+        }
+
+        let grid = evalCard(cardA, p, elapsed);
+        let activeCard = cardA;
+        if (alpha > 0) {
+          grid = crossfade(grid, evalCard(cardB, 0, elapsed), alpha, (elapsed * 20) | 0);
+          if (alpha > 0.5) activeCard = cardB;
+        }
+        screenEl.innerHTML = renderColored(grid, activeCard);
+        rafId = requestAnimationFrame(frame);
+      }
+
+      tabsEl.onclick = (e) => {
+        const tab = e.target.dataset.tab;
+        if (!tab) return;
+        activeContainer = tab;
+        renderShop();
+      };
+
+      gridEl.onclick = (e) => {
+        const openId = e.target.dataset.open;
+        const delId = e.target.dataset.del;
+        if (openId) openViewer(openId);
+        if (delId) {
+          localState.cards = localState.cards.filter(c => c.id !== delId);
+          saveLocal(localState);
+          state = mergeStates(remoteState, localState);
+          renderShop();
+        }
+      };
+
+      document.getElementById("btn-back").onclick = closeViewer;
+      btnLoop.onclick = () => {
+        loopContainer = !loopContainer;
+        btnLoop.textContent = `Цикл контейнера: ${loopContainer ? "вкл" : "выкл"}`;
+      };
+
+      const panelEl = document.getElementById("creator-panel");
+      document.getElementById("btn-toggle-creator").onclick = () => panelEl.classList.toggle("open");
 
       document.getElementById("btn-add-container").onclick = () => {
         const inp = document.getElementById("new-container");
         const name = inp.value.trim();
-        if (!name || state.containers.includes(name)) return;
-        state.containers.push(name);
+        if (!name || name === "Все" || state.containers.includes(name)) return;
+        localState.containers.push(name);
+        saveLocal(localState);
+        state = mergeStates(remoteState, localState);
+        activeContainer = name;
         inp.value = "";
-        saveState();
-        refreshUI();
-      };
-
-      filterSel.onchange = () => {
-        activeFilter = filterSel.value;
-        elapsed = 0;
-        refreshUI();
-      };
-
-      document.getElementById("btn-play-filter").onclick = () => {
-        elapsed = 0;
-        drawer.classList.remove("open");
-      };
-
-      cardsList.onclick = (e) => {
-        const jump = e.target.dataset.jump;
-        const del = e.target.dataset.del;
-        if (jump !== undefined) {
-          const list = activeFilter === "__all__" ? state.cards : state.cards.filter(c => c.container === activeFilter);
-          let sum = 0;
-          for (let i = 0; i < +jump; i++) sum += (list[i].duration || 6);
-          elapsed = sum;
-          drawer.classList.remove("open");
-        }
-        if (del) {
-          state.cards = state.cards.filter(c => c.id !== del);
-          saveState();
-          refreshUI();
-        }
+        renderShop();
       };
 
       document.getElementById("btn-save-card").onclick = () => {
         const title = document.getElementById("card-title").value.trim();
         const art = document.getElementById("card-art").value;
         if (!title || !art.trim()) return;
-        state.cards.push({
-          id: "custom_" + Date.now(),
+        const container = cardContainerSel.value || state.containers[0] || "Основное";
+        localState.cards.push({
+          id: "card_" + Date.now(),
           title,
-          container: cardContainerSel.value || state.containers[0] || "Основное",
+          container,
           color: document.getElementById("card-color").value,
-          duration: Math.max(2, Math.min(30, +document.getElementById("card-dur").value || 6)),
-          art
+          duration: Math.max(2, Math.min(30, +document.getElementById("card-dur").value || 7)),
+          art,
+          preview: art.split("\n").slice(0, 4).join("\n")
         });
+        saveLocal(localState);
+        state = mergeStates(remoteState, localState);
         document.getElementById("card-title").value = "";
         document.getElementById("card-art").value = "";
-        saveState();
-        refreshUI();
+        renderShop();
       };
 
       document.getElementById("btn-export").onclick = () => {
@@ -593,56 +634,38 @@
         try {
           const parsed = JSON.parse(await file.text());
           if (Array.isArray(parsed.cards) && Array.isArray(parsed.containers)) {
-            state = parsed;
-            saveState();
-            refreshUI();
+            localState = parsed;
+            saveLocal(localState);
+            state = mergeStates(remoteState, localState);
+            activeContainer = "Все";
+            renderShop();
           }
         } catch (_) {}
       };
 
-      refreshUI();
+      document.getElementById("btn-reset-local").onclick = () => {
+        localState = { containers: [], cards: [] };
+        saveLocal(localState);
+        state = mergeStates(remoteState, localState);
+        activeContainer = "Все";
+        renderShop();
+      };
 
-      function frame(now) {
-        const dt = Math.min(0.1, (now - last) / 1000);
-        last = now;
-        elapsed += dt;
-
-        const deck = activeFilter === "__all__"
-          ? state.cards
-          : state.cards.filter(c => c.container === activeFilter);
-        const list = deck.length ? deck : state.cards;
-
-        const durations = list.map(c => Math.max(2.5, c.duration || 6));
-        const total = durations.reduce((a, b) => a + b, 0);
-        let pos = elapsed % total;
-        let idx = 0;
-        while (idx < list.length - 1 && pos >= durations[idx]) {
-          pos -= durations[idx];
-          idx++;
-        }
-        const nextIdx = (idx + 1) % list.length;
-        const dur = durations[idx];
-        const fadeStart = Math.max(0.5, dur - FADE_DUR);
-        const p = Math.min(1, pos / fadeStart);
-        const cardA = list[idx];
-        const cardB = list[nextIdx];
-        const ga = evalCard(cardA, p, elapsed);
-
-        let grid, activeCard;
-        if (pos >= fadeStart) {
-          const alpha = (pos - fadeStart) / Math.max(0.001, dur - fadeStart);
-          grid = crossfade(ga, evalCard(cardB, 0, elapsed), alpha, (elapsed * 20) | 0);
-          activeCard = alpha > 0.5 ? cardB : cardA;
-        } else {
-          grid = ga;
-          activeCard = cardA;
-        }
-
-        screen.innerHTML = renderColored(grid, activeCard, activeCard.builtin === "carnation");
-        requestAnimationFrame(frame);
+      async function loadRemoteCards() {
+        try {
+          const res = await fetch(`./cards.json?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) return;
+          const parsed = await res.json();
+          if (Array.isArray(parsed.cards) && Array.isArray(parsed.containers)) {
+            remoteState = parsed;
+            state = mergeStates(remoteState, localState);
+            renderShop();
+          }
+        } catch (_) {}
       }
 
-      requestAnimationFrame(frame);
+      renderShop();
+      loadRemoteCards();
     })();
   </script>
 </body>
