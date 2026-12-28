@@ -36,9 +36,115 @@
     .cream { color: #fff7d6; }
     .car   { color: #ff5a36; }
     .glow  { color: #ffd1e3; }
+
+    /* Компактная кнопка меню */
+    #menu-toggle {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 20;
+      background: rgba(24, 26, 34, 0.88);
+      color: #ffd1e3;
+      border: 1px solid #393e52;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #drawer {
+      position: fixed;
+      top: 46px;
+      right: 10px;
+      width: min(380px, calc(100vw - 20px));
+      max-height: calc(100vh - 60px);
+      overflow: auto;
+      z-index: 20;
+      background: #12141b;
+      border: 1px solid #2e3344;
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+    }
+    #drawer.open { display: flex; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    input, select, textarea, button.ui {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid #343a4e;
+      background: #0b0d12;
+      color: #f0f2f7;
+      padding: 7px 9px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+    button.ui { cursor: pointer; background: #1c202c; }
+    button.ui.primary { background: #4a1e35; border-color: #ff87af; }
+    .card-item {
+      border: 1px solid #262b3b;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #0d0f15;
+    }
+    .muted { color: #9aa2b8; font-size: 12px; }
   </style>
 </head>
 <body>
+  <button id="menu-toggle" type="button">Открытки</button>
+
+  <aside id="drawer">
+    <div class="row">
+      <select id="container-filter" style="flex:1">
+        <option value="__all__">Все контейнеры</option>
+      </select>
+      <button id="btn-play-filter" class="ui primary" type="button">Цикл</button>
+    </div>
+
+    <div class="row">
+      <input id="new-container" placeholder="Новый контейнер..." style="flex:1" />
+      <button id="btn-add-container" class="ui" type="button">+ Контейнер</button>
+    </div>
+
+    <div id="cards-list"></div>
+
+    <hr style="width:100%; border:0; border-top:1px solid #262b3b; margin:2px 0;" />
+
+    <strong>Новая открытка</strong>
+    <input id="card-title" placeholder="Название (например, Кофе и утро)" />
+    <div class="row">
+      <select id="card-container" style="flex:1"></select>
+      <select id="card-color">
+        <option value="glow">glow</option>
+        <option value="pink">pink</option>
+        <option value="red">red</option>
+        <option value="cream">cream</option>
+        <option value="car">car</option>
+      </select>
+      <input id="card-dur" type="number" min="2" max="30" value="6" style="width:68px" title="Секунд" />
+    </div>
+    <textarea id="card-art" placeholder="Вставь ASCII-арт или текст открытки..."></textarea>
+    <div class="row">
+      <button id="btn-save-card" class="ui primary" type="button" style="flex:1">Добавить в контейнер</button>
+      <button id="btn-export" class="ui" type="button">Экспорт</button>
+      <button id="btn-import" class="ui" type="button">Импорт</button>
+      <input id="import-file" type="file" accept="application/json" hidden />
+    </div>
+    <span class="muted">Сохраняется в браузере (localStorage). Для GitHub можно экспортировать JSON.</span>
+  </aside>
+
   <pre id="screen"></pre>
 
   <script>
@@ -50,7 +156,8 @@
       const W = 78, H = 28;
       const RAMP = " .:-=+*#%@";
       const DISSOLVE = " .:-=+*#";
-      const SCENE_DUR = 8.4, FADE_DUR = 1.2;
+      const FADE_DUR = 1.2;
+      const STORAGE_KEY = "ascii_cards_v1";
 
       function makeCanvas(fill) {
         const g = [];
@@ -68,6 +175,7 @@
         for (let dy = 0; dy < lines.length; dy++) blitText(grid, x0, y0 + dy, lines[dy]);
       }
 
+      // --- Встроенные сцены ---
       function sceneCarnation(progress, t) {
         const grid = makeCanvas(" ");
         const phrase = "я тебя люблю ";
@@ -100,7 +208,6 @@
           const ryMax = (2.2 + 5.2 * bloom) * (0.42 + 0.58 * lf);
           const yShift = -layer * (1.0 + 0.9 * bloom) * sinT;
           const shade = 0.22 * (layers - 1 - layer);
-
           for (let y = 0; y < H; y++) {
             for (let x = 0; x < W; x++) {
               const dx = (x - cx) / 1.85;
@@ -146,7 +253,6 @@
         let lx = -0.55, ly = -0.65, lz = 0.72;
         const ll = Math.hypot(lx, ly, lz); lx /= ll; ly /= ll; lz /= ll;
         const eps = 0.04;
-
         for (let sy = 0; sy < H; sy++) {
           const ny = ((sy - H * 0.5) / (H * 0.44)) * 1.15;
           for (let sx = 0; sx < W; sx++) {
@@ -187,22 +293,20 @@
       function challenger2dSprite(dir, wheelTick) {
         const w = wheelTick % 2 === 0 ? "o" : "x";
         if (dir >= 0) {
-          // Едет вправо
           return [
             "         ______------------____        ",
             "       /  /   |     |     |    \\ \\     ",
             "  ____/  /____|_____|_____|_____\\ \\___ ",
-            " /  [==]                 (o)   [==] \\",
+            " /  [==]  CHALLENGER R/T   (o)   [==] \\",
             "|  |====|========================|====||",
             " \\___(" + w + ")_______________________(" + w + ")__/"
           ];
         }
-        // Едет влево
         return [
           "        ____------------______         ",
           "     / /    |     |     |   \\  \\       ",
           " ___/ /_____|_____|_____|____\\  \\____  ",
-          "/ [==]   (o)                   [==]  \\ ",
+          "/ [==]   (o)   CHALLENGER R/T  [==]  \\ ",
           "||====|========================|====|  |",
           " \\__(" + w + ")_______________________(" + w + ")___/ "
         ];
@@ -236,40 +340,22 @@
         for (let x = 0; x < W; x++) grid[groundY][x] = (x % 4 === 0) ? "=" : "-";
 
         const catBX = (W / 2 + 5) | 0;
-        const startAX = 6;
-        const targetAX = catBX - 8;
-
-        // 0.00..0.30: левый кот подходит к правому
-        // 0.30..0.52: между ними рисуется сердечко
-        // 0.52..0.72: подъезжает 2D Challenger слева
-        // 0.72..0.85: коты садятся в машину
-        // 0.85..1.00: 2D-разворот вправо и отъезд
-        let catAX = targetAX;
-        let walking = false;
-        let showHeart = false;
-        let bigHeart = false;
-        let carX = null;
-        let carDir = -1;
-        let catsInCar = false;
+        const startAX = 6, targetAX = catBX - 8;
+        let catAX = targetAX, walking = false, showHeart = false, bigHeart = false;
+        let carX = null, carDir = -1, catsInCar = false;
 
         if (progress < 0.30) {
           const p = progress / 0.30;
           catAX = Math.round(startAX + (targetAX - startAX) * p);
           walking = p < 0.99;
         } else if (progress < 0.52) {
-          catAX = targetAX;
-          showHeart = true;
-          bigHeart = Math.sin(t * 6) > 0;
+          catAX = targetAX; showHeart = true; bigHeart = Math.sin(t * 6) > 0;
         } else if (progress < 0.72) {
           const p = (progress - 0.52) / 0.20;
-          catAX = targetAX;
-          showHeart = true;
-          carX = Math.round(-42 + (targetAX - 6 - (-42)) * p);
-          carDir = 1;
+          catAX = targetAX; showHeart = true;
+          carX = Math.round(-42 + (targetAX - 6 - (-42)) * p); carDir = 1;
         } else if (progress < 0.85) {
-          carX = targetAX - 6;
-          carDir = 1;
-          catsInCar = true;
+          carX = targetAX - 6; carDir = 1; catsInCar = true;
         } else {
           const p = (progress - 0.85) / 0.15;
           carDir = -1;
@@ -279,50 +365,100 @@
 
         if (!catsInCar) {
           blitSprite(grid, catBX, floorY - 1, catSprite(1, "left", !walking, ((t * 2.5) | 0) % 9 === 0));
-          blitSprite(
-            grid,
-            catAX,
-            floorY - 1 + (walking && ((t * 8) | 0) % 2 === 0 ? -1 : 0),
-            catSprite((t * 7) | 0, "right", !walking, false)
-          );
+          blitSprite(grid, catAX, floorY - 1 + (walking && ((t * 8) | 0) % 2 === 0 ? -1 : 0), catSprite((t * 7) | 0, "right", !walking, false));
         }
-
         if (showHeart && !catsInCar) {
-          const hx = Math.round((catAX + catBX) / 2) + 3;
-          drawSmallHeart(grid, hx, floorY - 3, bigHeart);
+          drawSmallHeart(grid, Math.round((catAX + catBX) / 2) + 3, floorY - 3, bigHeart);
         }
-
         if (carX !== null) {
-          const sprite = challenger2dSprite(carDir, (t * 10) | 0);
-          blitSprite(grid, carX, floorY, sprite);
-          if (catsInCar) {
-            blitText(grid, carX + 14, floorY - 1, "  * *  ");
-          }
+          blitSprite(grid, carX, floorY, challenger2dSprite(carDir, (t * 10) | 0));
+          if (catsInCar) blitText(grid, carX + 14, floorY - 1, "  * *  ");
         }
-
         return grid;
       }
 
-      function sceneLoveBanner(progress, t) {
+      function sceneLoveBanner() {
         const grid = makeCanvas(" ");
         const subtitle = "Я   Т Е Б Я   Л Ю Б Л Ю";
-        const y0 = (H / 2) | 0;
-        const subX = Math.max(0, ((W - subtitle.length) / 2) | 0);
-        blitText(grid, subX, y0, subtitle);
+        blitText(grid, Math.max(0, ((W - subtitle.length) / 2) | 0), (H / 2) | 0, subtitle);
         return grid;
+      }
+
+      function sceneWarmEvening(progress, t) {
+        const grid = makeCanvas(" ");
+        const steam = Math.sin(t * 3) > 0 ? ["  ( )  ", "   )   "] : ["   )   ", "  ( )  "];
+        const mug = [
+          "  .---------.  ",
+          "  |         |] ",
+          "  |  <3 <3  |] ",
+          "  |         |] ",
+          "  `---------'  "
+        ];
+        const cx = ((W - 15) / 2) | 0;
+        blitSprite(grid, cx, 6, steam);
+        blitSprite(grid, cx, 9, mug);
+        const msg = "Тёплый вечер рядом с тобой";
+        blitText(grid, Math.max(0, ((W - msg.length) / 2) | 0), 17, msg);
+        return grid;
+      }
+
+      function renderStaticCard(card) {
+        const grid = makeCanvas(" ");
+        const lines = String(card.art || "").split("\n").slice(0, H - 2);
+        const y0 = Math.max(1, ((H - lines.length) / 2) | 0);
+        lines.forEach((line, i) => {
+          const trimmed = line.slice(0, W - 2);
+          const x0 = Math.max(1, ((W - trimmed.length) / 2) | 0);
+          blitText(grid, x0, y0 + i, trimmed);
+        });
+        return grid;
+      }
+
+      const DEFAULT_STATE = {
+        containers: ["Основное", "Уют"],
+        cards: [
+          { id: "carnation", title: "Гвоздика 30°", container: "Основное", color: "pink", duration: 8.4, builtin: "carnation" },
+          { id: "heart", title: "Сердце 3D", container: "Основное", color: "red", duration: 8.4, builtin: "heart" },
+          { id: "cats", title: "Коты и Challenger", container: "Основное", color: "car", duration: 8.4, builtin: "cats" },
+          { id: "love", title: "Я тебя люблю", container: "Основное", color: "glow", duration: 8.4, builtin: "love" },
+          { id: "evening", title: "Тёплый вечер", container: "Уют", color: "cream", duration: 7.0, builtin: "evening" }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (raw && Array.isArray(raw.cards) && Array.isArray(raw.containers)) return raw;
+        } catch (_) {}
+        return structuredClone ? structuredClone(DEFAULT_STATE) : JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      let state = loadState();
+      let activeFilter = "__all__";
+      let elapsed = 0, last = performance.now();
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function evalCard(card, p, t) {
+        if (card.builtin === "carnation") return sceneCarnation(p, t);
+        if (card.builtin === "heart") return sceneHeart(t);
+        if (card.builtin === "cats") return sceneCatsChallenger(p, t);
+        if (card.builtin === "love") return sceneLoveBanner();
+        if (card.builtin === "evening") return sceneWarmEvening(p, t);
+        return renderStaticCard(card);
       }
 
       function mulberry32(seed) {
         let a = seed >>> 0;
         return function () {
-          a |= 0;
-          a = (a + 0x6D2B79F5) | 0;
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
           let t = Math.imul(a ^ (a >>> 15), 1 | a);
           t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
           return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
       }
-
       function crossfade(a, b, alpha, seed) {
         const rng = mulberry32(seed);
         const out = makeCanvas(" ");
@@ -336,66 +472,176 @@
         }
         return out;
       }
-
       function esc(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       }
-      function renderColored(grid, idx) {
+      function renderColored(grid, card, isCarnation) {
+        const cls = card.color || "glow";
         const stemStart = (H / 2 + 2) | 0;
-        const lines = [];
-        for (let y = 0; y < H; y++) {
-          const line = esc(grid[y].join(""));
-          if (idx === 0) {
-            if (y >= stemStart) lines.push('<span class="stem">' + line + "</span>");
-            else if (y === stemStart - 1) lines.push('<span class="rose">' + line + "</span>");
-            else lines.push('<span class="pink">' + line + "</span>");
-          } else if (idx === 1) {
-            lines.push('<span class="red">' + line + "</span>");
-          } else if (idx === 2) {
-            lines.push('<span class="car">' + line + "</span>");
-          } else {
-            lines.push('<span class="glow">' + line + "</span>");
-          }
-        }
-        return lines.join("\n");
+        return grid.map((row, y) => {
+          const line = esc(row.join(""));
+          if (isCarnation && y >= stemStart) return '<span class="stem">' + line + "</span>";
+          if (isCarnation && y === stemStart - 1) return '<span class="rose">' + line + "</span>";
+          return '<span class="' + cls + '">' + line + "</span>";
+        }).join("\n");
       }
 
-      const scenes = [
-        (p, t) => sceneCarnation(p, t),
-        (p, t) => sceneHeart(t),
-        (p, t) => sceneCatsChallenger(p, t),
-        (p, t) => sceneLoveBanner(p, t),
-      ];
-      let elapsed = 0, last = performance.now();
+      // --- UI меню ---
+      const toggleBtn = document.getElementById("menu-toggle");
+      const drawer = document.getElementById("drawer");
+      const filterSel = document.getElementById("container-filter");
+      const cardContainerSel = document.getElementById("card-container");
+      const cardsList = document.getElementById("cards-list");
+
+      toggleBtn.onclick = () => drawer.classList.toggle("open");
+
+      function refreshUI() {
+        filterSel.innerHTML = '<option value="__all__">Все контейнеры</option>' +
+          state.containers.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+        filterSel.value = activeFilter;
+
+        cardContainerSel.innerHTML = state.containers
+          .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+
+        const list = activeFilter === "__all__"
+          ? state.cards
+          : state.cards.filter(c => c.container === activeFilter);
+
+        cardsList.innerHTML = list.map((c, idx) => `
+          <div class="card-item">
+            <div>
+              <div><strong>${esc(c.title)}</strong></div>
+              <div class="muted">${esc(c.container)} · ${c.duration || 6}с</div>
+            </div>
+            <div class="row">
+              <button class="ui" data-jump="${idx}">Показать</button>
+              ${c.builtin ? "" : `<button class="ui" data-del="${c.id}">×</button>`}
+            </div>
+          </div>
+        `).join("") || '<div class="muted">Контейнер пуст</div>';
+      }
+
+      document.getElementById("btn-add-container").onclick = () => {
+        const inp = document.getElementById("new-container");
+        const name = inp.value.trim();
+        if (!name || state.containers.includes(name)) return;
+        state.containers.push(name);
+        inp.value = "";
+        saveState();
+        refreshUI();
+      };
+
+      filterSel.onchange = () => {
+        activeFilter = filterSel.value;
+        elapsed = 0;
+        refreshUI();
+      };
+
+      document.getElementById("btn-play-filter").onclick = () => {
+        elapsed = 0;
+        drawer.classList.remove("open");
+      };
+
+      cardsList.onclick = (e) => {
+        const jump = e.target.dataset.jump;
+        const del = e.target.dataset.del;
+        if (jump !== undefined) {
+          const list = activeFilter === "__all__" ? state.cards : state.cards.filter(c => c.container === activeFilter);
+          let sum = 0;
+          for (let i = 0; i < +jump; i++) sum += (list[i].duration || 6);
+          elapsed = sum;
+          drawer.classList.remove("open");
+        }
+        if (del) {
+          state.cards = state.cards.filter(c => c.id !== del);
+          saveState();
+          refreshUI();
+        }
+      };
+
+      document.getElementById("btn-save-card").onclick = () => {
+        const title = document.getElementById("card-title").value.trim();
+        const art = document.getElementById("card-art").value;
+        if (!title || !art.trim()) return;
+        state.cards.push({
+          id: "custom_" + Date.now(),
+          title,
+          container: cardContainerSel.value || state.containers[0] || "Основное",
+          color: document.getElementById("card-color").value,
+          duration: Math.max(2, Math.min(30, +document.getElementById("card-dur").value || 6)),
+          art
+        });
+        document.getElementById("card-title").value = "";
+        document.getElementById("card-art").value = "";
+        saveState();
+        refreshUI();
+      };
+
+      document.getElementById("btn-export").onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "cards.json";
+        a.click();
+      };
+
+      const importInput = document.getElementById("import-file");
+      document.getElementById("btn-import").onclick = () => importInput.click();
+      importInput.onchange = async () => {
+        const file = importInput.files && importInput.files[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (Array.isArray(parsed.cards) && Array.isArray(parsed.containers)) {
+            state = parsed;
+            saveState();
+            refreshUI();
+          }
+        } catch (_) {}
+      };
+
+      refreshUI();
 
       function frame(now) {
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         elapsed += dt;
 
-        const cycle = scenes.length * SCENE_DUR;
-        const pos = elapsed % cycle;
-        const a = ((pos / SCENE_DUR) | 0) % scenes.length;
-        const b = (a + 1) % scenes.length;
-        const inS = pos % SCENE_DUR;
-        const p = Math.min(1, inS / Math.max(0.001, SCENE_DUR - FADE_DUR));
-        const ga = scenes[a](p, elapsed);
-        const fadeStart = SCENE_DUR - FADE_DUR;
+        const deck = activeFilter === "__all__"
+          ? state.cards
+          : state.cards.filter(c => c.container === activeFilter);
+        const list = deck.length ? deck : state.cards;
 
-        let grid, colorIdx;
-        if (inS >= fadeStart) {
-          const alpha = (inS - fadeStart) / FADE_DUR;
-          grid = crossfade(ga, scenes[b](0, elapsed), alpha, (elapsed * 20) | 0);
-          colorIdx = alpha > 0.5 ? b : a;
+        const durations = list.map(c => Math.max(2.5, c.duration || 6));
+        const total = durations.reduce((a, b) => a + b, 0);
+        let pos = elapsed % total;
+        let idx = 0;
+        while (idx < list.length - 1 && pos >= durations[idx]) {
+          pos -= durations[idx];
+          idx++;
+        }
+        const nextIdx = (idx + 1) % list.length;
+        const dur = durations[idx];
+        const fadeStart = Math.max(0.5, dur - FADE_DUR);
+        const p = Math.min(1, pos / fadeStart);
+        const cardA = list[idx];
+        const cardB = list[nextIdx];
+        const ga = evalCard(cardA, p, elapsed);
+
+        let grid, activeCard;
+        if (pos >= fadeStart) {
+          const alpha = (pos - fadeStart) / Math.max(0.001, dur - fadeStart);
+          grid = crossfade(ga, evalCard(cardB, 0, elapsed), alpha, (elapsed * 20) | 0);
+          activeCard = alpha > 0.5 ? cardB : cardA;
         } else {
           grid = ga;
-          colorIdx = a;
+          activeCard = cardA;
         }
-        screen.innerHTML = renderColored(grid, colorIdx);
+
+        screen.innerHTML = renderColored(grid, activeCard, activeCard.builtin === "carnation");
         requestAnimationFrame(frame);
       }
 
-      screen.innerHTML = renderColored(sceneCarnation(0.2, 0), 0);
       requestAnimationFrame(frame);
     })();
   </script>
