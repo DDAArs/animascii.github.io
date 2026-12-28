@@ -29,7 +29,6 @@
       gap: 10px;
     }
     h1 { margin: 0; font-size: 20px; font-weight: 650; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     button, input, select, textarea {
       font: inherit;
       color: #eef0f6;
@@ -40,12 +39,11 @@
     }
     button { cursor: pointer; transition: border-color .15s, background .15s; }
     button:hover { border-color: #ff87af; }
-    button.active { background: #361929; border-color: #ff87af; color: #ffd1e3; }
     button.primary { background: #4a1e35; border-color: #ff87af; }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 12px;
     }
     .card {
@@ -58,21 +56,28 @@
       gap: 10px;
     }
     .thumb {
-      height: 112px;
+      position: relative;
+      height: 148px;
       border-radius: 10px;
       background: #070709;
       border: 1px solid #1e2230;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-      font-size: 12px;
-      white-space: pre;
       overflow: hidden;
-      padding: 8px;
+      padding: 6px;
     }
+    .thumb-inner {
+      margin: 0;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 10px;
+      line-height: 1.04;
+      white-space: pre;
+      transform-origin: top left;
+      transform: scale(var(--s, 0.42));
+      width: max-content;
+    }
+    .title-edit { display: flex; gap: 6px; align-items: center; }
+    .title-edit input { flex: 1; min-width: 0; padding: 6px 9px; font-size: 14px; font-weight: 600; }
+    .title-edit button { padding: 6px 10px; font-size: 12px; }
     .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #9ca4ba; }
-    .title { font-size: 15px; font-weight: 600; }
     .actions { display: flex; gap: 8px; margin-top: auto; }
     .actions button { flex: 1; }
 
@@ -117,14 +122,19 @@
       gap: 10px;
     }
     .panel.open { display: flex; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; }
-    textarea {
-      width: 100%;
-      min-height: 120px;
-      font-family: ui-monospace, Consolas, monospace;
-      font-size: 12px;
-      resize: vertical;
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .effects-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #0c0e14;
+      border: 1px solid #24293a;
     }
+    .effects-box label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; color: #d8deee; }
+    textarea { width: 100%; min-height: 120px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; resize: vertical; }
+    .hint { font-size: 12px; color: #9ca4ba; }
     .pink  { color: #ff87af; }
     .rose  { color: #d70087; }
     .stem  { color: #5faf5f; }
@@ -139,36 +149,39 @@
     <header>
       <h1>Открытки</h1>
       <div class="row">
-        <button id="btn-toggle-creator" type="button">+ Добавить открытку</button>
+        <button id="btn-load-txt" type="button">Импорт .txt</button>
+        <button id="btn-toggle-creator" type="button">+ Новая открытка</button>
+        <input id="txt-file-input" type="file" accept=".txt,text/plain" multiple hidden />
       </div>
     </header>
 
-    <div class="tabs" id="container-tabs"></div>
-
     <section class="panel" id="creator-panel">
       <div class="row">
-        <input id="new-container" placeholder="Новый контейнер..." style="flex:1; min-width:180px" />
-        <button id="btn-add-container" type="button">Создать контейнер</button>
-      </div>
-      <div class="row">
         <input id="card-title" placeholder="Название открытки" style="flex:2; min-width:200px" />
-        <select id="card-container"></select>
-        <select id="card-color">
+        <select id="card-color" title="Цвет">
           <option value="glow">glow</option>
           <option value="pink">pink</option>
           <option value="red">red</option>
           <option value="cream">cream</option>
           <option value="car">car</option>
         </select>
-        <input id="card-dur" type="number" min="2" max="30" value="7" style="width:76px" title="Секунд" />
+        <input id="card-dur" type="number" min="3" max="30" value="8" style="width:76px" title="Секунд" />
       </div>
-      <textarea id="card-art" placeholder="Вставь ASCII-арт или текст открытки..."></textarea>
+
+      <div class="effects-box" id="effects-box">
+        <label><input type="checkbox" value="spin" /> Поворот</label>
+        <label><input type="checkbox" value="pulse" /> Пульсация</label>
+        <label><input type="checkbox" value="wave" /> Волна</label>
+        <label><input type="checkbox" value="typewriter" /> Печать</label>
+        <label><input type="checkbox" value="rain" /> Дождь</label>
+        <label><input type="checkbox" value="twinkle" /> Мерцание</label>
+      </div>
+
+      <textarea id="card-art" placeholder="ASCII-арт или кадры через ---"></textarea>
+      <div class="hint">В репозитории просто кидай *.txt в корень рядом с index.html — workflow обновит anims.json, и карточки появятся сами. Опционально в шапке .txt можно указать: # color: pink, fps: 6, effects: pulse,twinkle</div>
       <div class="row">
-        <button id="btn-save-card" class="primary" type="button">Сохранить в контейнер</button>
-        <button id="btn-export" type="button">Экспорт JSON</button>
-        <button id="btn-import" type="button">Импорт JSON</button>
+        <button id="btn-save-card" class="primary" type="button">Сохранить локально</button>
         <button id="btn-reset-local" type="button">Сбросить локальные</button>
-        <input id="import-file" type="file" accept="application/json" hidden />
       </div>
     </section>
 
@@ -179,7 +192,7 @@
     <div class="viewer-bar">
       <button id="btn-back" type="button">← На витрину</button>
       <strong id="viewer-title"></strong>
-      <button id="btn-loop-container" type="button">Цикл контейнера: выкл</button>
+      <button id="btn-loop-all" type="button">Цикл всех: выкл</button>
     </div>
     <pre id="screen"></pre>
   </div>
@@ -193,7 +206,7 @@
       const RAMP = " .:-=+*#%@";
       const DISSOLVE = " .:-=+*#";
       const FADE_DUR = 1.0;
-      const LOCAL_KEY = "ascii_store_local_v1";
+      const LOCAL_KEY = "ascii_cards_txt_v1";
 
       function makeCanvas(fill) {
         return Array.from({ length: H }, () => new Array(W).fill(fill || " "));
@@ -209,6 +222,7 @@
         lines.forEach((line, dy) => blitText(grid, x0, y0 + dy, line));
       }
 
+      // --- Базовая история ---
       function sceneCarnation(progress, t) {
         const grid = makeCanvas(" ");
         const phrase = "я тебя люблю ";
@@ -353,76 +367,142 @@
         blitText(grid, Math.max(0, ((W - sub.length) / 2) | 0), (H / 2) | 0, sub);
         return grid;
       }
-      function sceneWarmEvening(progress, t) {
-        const grid = makeCanvas(" ");
-        const steam = Math.sin(t * 3) > 0 ? ["  ( )  ", "   )   "] : ["   )   ", "  ( )  "];
-        const mug = ["  .---------.  ", "  |         |] ", "  |  <3 <3  |] ", "  |         |] ", "  `---------'  "];
-        const cx = ((W - 15) / 2) | 0;
-        blitSprite(grid, cx, 6, steam);
-        blitSprite(grid, cx, 9, mug);
-        const msg = "Тёплый вечер рядом с тобой";
-        blitText(grid, Math.max(0, ((W - msg.length) / 2) | 0), 17, msg);
-        return grid;
+
+      // --- Парсер .txt (опциональный комментарий-шапка + кадры через ---) ---
+      function parseTxtAnim(filename, text) {
+        const baseTitle = filename.replace(/\.txt$/i, "");
+        let color = "glow", fps = 8, effects = [];
+        const lines = text.replace(/\r\n/g, "\n").split("\n");
+        let bodyStart = 0;
+        if (lines[0] && lines[0].startsWith("#")) {
+          const metaLine = lines[0].slice(1);
+          const cMatch = metaLine.match(/color\s*:\s*([a-z]+)/i);
+          const fMatch = metaLine.match(/fps\s*:\s*(\d+)/i);
+          const eMatch = metaLine.match(/effects\s*:\s*([a-z,]+)/i);
+          if (cMatch) color = cMatch[1].toLowerCase();
+          if (fMatch) fps = Math.max(1, Math.min(30, Number(fMatch[1]) || 8));
+          if (eMatch) effects = eMatch[1].split(",").map(s => s.trim()).filter(Boolean);
+          bodyStart = 1;
+        }
+        const body = lines.slice(bodyStart).join("\n");
+        const frames = body
+          .split(/\n\s*(?:---+|===+)\s*\n/g)
+          .map(f => f.replace(/^\n|\n$/g, ""))
+          .filter(Boolean);
+        return {
+          id: "txt_" + filename.toLowerCase().replace(/[^a-z0-9_-]/g, "_"),
+          title: baseTitle,
+          color,
+          fps,
+          duration: 8,
+          effects,
+          frames: frames.length ? frames : [body]
+        };
       }
-      function renderStaticCard(card) {
+
+      function getEffects(card) {
+        return Array.isArray(card.effects) ? card.effects : [];
+      }
+
+      function renderAnimatedCard(card, p, t) {
         const grid = makeCanvas(" ");
-        const lines = String(card.art || "").split("\n").slice(0, H - 2);
-        const y0 = Math.max(1, ((H - lines.length) / 2) | 0);
-        lines.forEach((line, i) => {
-          const trimmed = line.slice(0, W - 2);
-          blitText(grid, Math.max(1, ((W - trimmed.length) / 2) | 0), y0 + i, trimmed);
-        });
+        const fx = new Set(getEffects(card));
+        let sourceArt = card.art || "";
+        if (Array.isArray(card.frames) && card.frames.length) {
+          const fps = Math.max(1, Number(card.fps) || 8);
+          sourceArt = card.frames[Math.floor(t * fps) % card.frames.length];
+        }
+        const rawLines = String(sourceArt).split("\n").slice(0, H - 2);
+        const maxLen = Math.max(1, ...rawLines.map(l => l.length));
+
+        if (fx.has("rain") || fx.has("twinkle")) {
+          const glyphs = fx.has("rain") ? [".", "|", ":"] : [".", "+", "*"];
+          for (let i = 0; i < 40; i++) {
+            const gx = (i * 19 + ((t * (fx.has("rain") ? 6 : 3)) | 0)) % W;
+            const gy = fx.has("rain") ? ((i * 5 + ((t * 15) | 0)) % H) : ((i * 7 + (i % 3)) % H);
+            if (fx.has("twinkle") && Math.sin(t * 4.2 + i) < -0.15) continue;
+            if (grid[gy][gx] === " ") grid[gy][gx] = glyphs[i % glyphs.length];
+          }
+        }
+
+        const pulseScale = fx.has("pulse") ? (0.9 + 0.1 * Math.sin(t * 3.1)) : 1;
+        const spinX = fx.has("spin") ? Math.cos(t * 1.25) : 1;
+        const spinSign = spinX >= 0 ? 1 : -1;
+        const spinMag = Math.max(0.16, Math.abs(spinX));
+
+        const visibleLines = fx.has("typewriter")
+          ? Math.max(1, Math.ceil(rawLines.length * (0.25 + 0.75 * ((t * 0.42) % 1))))
+          : rawLines.length;
+
+        const centerY = (rawLines.length - 1) / 2;
+        const centerX = (maxLen - 1) / 2;
+
+        for (let i = 0; i < visibleLines; i++) {
+          let line = rawLines[i];
+          if (fx.has("typewriter") && i === visibleLines - 1) {
+            const take = Math.max(1, Math.ceil(line.length * ((t * 2.4) % 1)));
+            line = line.slice(0, take) + "_";
+          }
+          const waveX = fx.has("wave") ? Math.sin(t * 2.2 + i * 0.55) * 2.2 : 0;
+          const waveY = fx.has("wave") ? Math.cos(t * 1.8 + i * 0.4) * 0.5 : 0;
+          const yOut = Math.round(H / 2 + (i - centerY) * pulseScale + waveY);
+          if (yOut < 0 || yOut >= H) continue;
+
+          for (let j = 0; j < line.length; j++) {
+            const ch = line[j];
+            if (ch === " ") continue;
+            const xOut = Math.round(W / 2 + (j - centerX) * pulseScale * spinMag * spinSign + waveX);
+            if (xOut < 0 || xOut >= W) continue;
+            grid[yOut][xOut] = ch;
+          }
+        }
         return grid;
       }
 
-      const DEFAULT_STATE = {
-        containers: ["Основное", "Уют"],
-        cards: [
-          { id: "carnation", title: "Гвоздика 30°", container: "Основное", color: "pink", duration: 8, builtin: "carnation", preview: "  .~*+~.\n(я тебя)\n  '\\|/'" },
-          { id: "heart", title: "Сердце 3D", container: "Основное", color: "red", duration: 8, builtin: "heart", preview: " .** **.\n*#%#%#%*\n  *#%*\n   *" },
-          { id: "cats", title: "Коты и Challenger", container: "Основное", color: "car", duration: 8.4, builtin: "cats", preview: "/\\_/\\ <3 /\\_/\\\n[==] R/T [==]" },
-          { id: "love", title: "Я тебя люблю", container: "Основное", color: "glow", duration: 6, builtin: "love", preview: "Я Т Е Б Я\nЛ Ю Б Л Ю" },
-          { id: "evening", title: "Тёплый вечер", container: "Уют", color: "cream", duration: 7, builtin: "evening", preview: "  ( )\n| <3 <3 |]" }
-        ]
-      };
+      const STORY_STEPS = [
+        { kind: "carnation", color: "pink", duration: 6.5 },
+        { kind: "heart", color: "red", duration: 6.0 },
+        { kind: "cats", color: "car", duration: 8.4 },
+        { kind: "love", color: "glow", duration: 5.5 }
+      ];
+      function evalStep(kind, p, t, card) {
+        if (kind === "carnation") return sceneCarnation(p, t);
+        if (kind === "heart") return sceneHeart(t);
+        if (kind === "cats") return sceneCatsChallenger(p, t);
+        if (kind === "love") return sceneLoveBanner();
+        return renderAnimatedCard(card, p, t);
+      }
+
+      const DEFAULT_CARDS = [
+        { id: "story_main", title: "Для тебя — вся история", color: "pink", duration: 26.4, builtin: "story" }
+      ];
 
       function loadLocal() {
         try {
           const raw = JSON.parse(localStorage.getItem(LOCAL_KEY));
-          if (raw && Array.isArray(raw.cards) && Array.isArray(raw.containers)) return raw;
+          if (raw && Array.isArray(raw.cards)) return { cards: raw.cards, titles: raw.titles || {} };
         } catch (_) {}
-        return { containers: [], cards: [] };
+        return { cards: [], titles: {} };
       }
-      function saveLocal(localState) {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(localState));
-      }
-      function mergeStates(base, extra) {
-        const containers = Array.from(new Set([...(base.containers || []), ...(extra.containers || [])]));
-        const byId = new Map();
-        for (const c of (base.cards || [])) byId.set(c.id, c);
-        for (const c of (extra.cards || [])) byId.set(c.id, c);
-        return { containers, cards: Array.from(byId.values()) };
-      }
+      function saveLocal() { localStorage.setItem(LOCAL_KEY, JSON.stringify(localState)); }
 
-      let remoteState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      let repoCards = DEFAULT_CARDS.slice();
       let localState = loadLocal();
-      let state = mergeStates(remoteState, localState);
 
-      let activeContainer = "Все";
-      let currentCardId = null;
-      let loopContainer = false;
+      function getAllCards() {
+        const byId = new Map();
+        for (const c of repoCards) byId.set(c.id, { ...c });
+        for (const c of localState.cards) byId.set(c.id, { ...c });
+        return Array.from(byId.values()).map(c => ({ ...c, title: localState.titles[c.id] ?? c.title }));
+      }
+
+      let cards = getAllCards();
+      let currentCardId = null, loopAll = false, viewerActive = false;
       let elapsed = 0, last = performance.now(), rafId = null;
+      const startTime = performance.now();
 
       function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-
-      function evalCard(card, p, t) {
-        if (card.builtin === "carnation") return sceneCarnation(p, t);
-        if (card.builtin === "heart") return sceneHeart(t);
-        if (card.builtin === "cats") return sceneCatsChallenger(p, t);
-        if (card.builtin === "love") return sceneLoveBanner();
-        if (card.builtin === "evening") return sceneWarmEvening(p, t);
-        return renderStaticCard(card);
-      }
+      function attr(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
       function mulberry32(seed) {
         let a = seed >>> 0;
@@ -447,9 +527,7 @@
         return out;
       }
 
-      function renderColored(grid, card) {
-        const cls = card.color || "glow";
-        const isCarn = card.builtin === "carnation";
+      function renderColored(grid, cls, isCarn) {
         const stemStart = (H / 2 + 2) | 0;
         return grid.map((row, y) => {
           const line = esc(row.join(""));
@@ -459,213 +537,221 @@
         }).join("\n");
       }
 
-      const tabsEl = document.getElementById("container-tabs");
       const gridEl = document.getElementById("cards-grid");
-      const cardContainerSel = document.getElementById("card-container");
       const shopEl = document.getElementById("shop");
       const viewerEl = document.getElementById("viewer");
       const screenEl = document.getElementById("screen");
       const viewerTitle = document.getElementById("viewer-title");
-      const btnLoop = document.getElementById("btn-loop-container");
+      const btnLoop = document.getElementById("btn-loop-all");
+
+      function evalCardAt(card, localElapsed, t) {
+        if (card.builtin === "story") {
+          const durs = STORY_STEPS.map(s => s.duration);
+          const total = durs.reduce((a, b) => a + b, 0);
+          let pos = localElapsed % total, idx = 0;
+          while (idx < STORY_STEPS.length - 1 && pos >= durs[idx]) { pos -= durs[idx]; idx++; }
+          const stepA = STORY_STEPS[idx], stepB = STORY_STEPS[(idx + 1) % STORY_STEPS.length];
+          const dur = durs[idx], fadeStart = Math.max(0.5, dur - FADE_DUR);
+          const p = Math.min(1, pos / fadeStart);
+          let grid = evalStep(stepA.kind, p, t, card);
+          let cls = stepA.color, isCarn = stepA.kind === "carnation";
+          if (pos >= fadeStart) {
+            const alpha = (pos - fadeStart) / Math.max(0.001, dur - fadeStart);
+            grid = crossfade(grid, evalStep(stepB.kind, 0, t, card), alpha, (t * 20) | 0);
+            if (alpha > 0.5) { cls = stepB.color; isCarn = stepB.kind === "carnation"; }
+          }
+          return { grid, cls, isCarn, label: `${card.title} (${idx + 1}/4)` };
+        }
+        const dur = Math.max(3, card.duration || 8);
+        return { grid: renderAnimatedCard(card, (localElapsed % dur) / dur, t), cls: card.color || "glow", isCarn: false, label: card.title };
+      }
+
+      function fitThumbs() {
+        gridEl.querySelectorAll(".thumb").forEach((box) => {
+          const inner = box.querySelector(".thumb-inner");
+          if (!inner) return;
+          const sx = (box.clientWidth - 12) / Math.max(1, inner.scrollWidth);
+          const sy = (box.clientHeight - 12) / Math.max(1, inner.scrollHeight);
+          inner.style.setProperty("--s", String(Math.min(sx, sy, 1)));
+        });
+      }
+
+      function updateThumbnails() {
+        if (viewerActive || document.hidden) return;
+        const t = (performance.now() - startTime) / 1000;
+        for (const c of cards) {
+          const el = gridEl.querySelector(`[data-thumb="${CSS.escape(c.id)}"] .thumb-inner`);
+          if (!el) continue;
+          const out = evalCardAt(c, t, t);
+          el.innerHTML = renderColored(out.grid, out.cls, out.isCarn);
+        }
+        fitThumbs();
+      }
 
       function renderShop() {
-        const containers = ["Все", ...state.containers];
-        tabsEl.innerHTML = containers.map(c =>
-          `<button class="${c === activeContainer ? "active" : ""}" data-tab="${esc(c)}">${esc(c)}</button>`
-        ).join("");
-
-        cardContainerSel.innerHTML = state.containers.map(c =>
-          `<option value="${esc(c)}">${esc(c)}</option>`
-        ).join("");
-
-        const cards = activeContainer === "Все"
-          ? state.cards
-          : state.cards.filter(c => c.container === activeContainer);
-
+        cards = getAllCards();
         gridEl.innerHTML = cards.map(c => {
           const isLocal = localState.cards.some(x => x.id === c.id);
+          const modeLabel = c.builtin === "story" ? "4 сцены" : (Array.isArray(c.frames) ? `${c.frames.length} кадров` : "статика");
           return `
-            <article class="card">
-              <div class="thumb ${esc(c.color || "glow")}">${esc(c.preview || (c.art || "").slice(0, 140))}</div>
-              <div class="title">${esc(c.title)}</div>
-              <div class="meta"><span>${esc(c.container)}</span><span>${c.duration || 6} сек</span></div>
+            <article class="card" data-id="${attr(c.id)}">
+              <div class="thumb" data-thumb="${attr(c.id)}"><pre class="thumb-inner"></pre></div>
+              <div class="title-edit">
+                <input type="text" value="${attr(c.title)}" aria-label="Название открытки" />
+                <button type="button" data-rename="${attr(c.id)}">Сохранить</button>
+              </div>
+              <div class="meta"><span>${c.builtin === "story" ? "История" : ".txt"}</span><span>${esc(modeLabel)}</span></div>
               <div class="actions">
-                <button class="primary" data-open="${esc(c.id)}">Открыть</button>
-                ${(c.builtin || !isLocal) ? "" : `<button data-del="${esc(c.id)}">Удалить</button>`}
+                <button class="primary" type="button" data-open="${attr(c.id)}">Открыть</button>
+                ${isLocal ? `<button type="button" data-del="${attr(c.id)}">Удалить</button>` : ""}
               </div>
             </article>
           `;
-        }).join("") || `<div style="color:#9ca4ba">В этом контейнере пока нет открыток.</div>`;
+        }).join("");
+        updateThumbnails();
+      }
+
+      function saveTitle(id, newTitle) {
+        const clean = String(newTitle || "").trim();
+        if (clean.length < 2) return;
+        localState.titles[id] = clean;
+        const custom = localState.cards.find(c => c.id === id);
+        if (custom) custom.title = clean;
+        saveLocal();
+        renderShop();
       }
 
       function openViewer(cardId) {
-        currentCardId = cardId;
-        elapsed = 0;
-        last = performance.now();
-        shopEl.style.display = "none";
-        viewerEl.classList.add("open");
-        const card = state.cards.find(c => c.id === cardId) || state.cards[0];
+        currentCardId = cardId; viewerActive = true; elapsed = 0; last = performance.now();
+        shopEl.style.display = "none"; viewerEl.classList.add("open");
+        const card = cards.find(c => c.id === cardId) || cards[0];
         viewerTitle.textContent = card ? card.title : "";
-        btnLoop.textContent = `Цикл контейнера: ${loopContainer ? "вкл" : "выкл"}`;
+        btnLoop.textContent = `Цикл всех: ${loopAll ? "вкл" : "выкл"}`;
         if (!rafId) rafId = requestAnimationFrame(frame);
       }
-
       function closeViewer() {
-        viewerEl.classList.remove("open");
-        shopEl.style.display = "flex";
+        viewerActive = false; viewerEl.classList.remove("open"); shopEl.style.display = "flex";
         if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        updateThumbnails();
       }
 
       function frame(now) {
         const dt = Math.min(0.1, (now - last) / 1000);
-        last = now;
-        elapsed += dt;
-
-        const pool = activeContainer === "Все"
-          ? state.cards
-          : state.cards.filter(c => c.container === activeContainer);
-        const list = pool.length ? pool : state.cards;
-
-        let cardA, cardB, p, alpha = 0;
-        if (loopContainer && list.length > 1) {
-          const durs = list.map(c => Math.max(2.5, c.duration || 6));
+        last = now; elapsed += dt;
+        let out;
+        if (loopAll && cards.length > 1) {
+          const durs = cards.map(c => c.builtin === "story" ? STORY_STEPS.reduce((a, s) => a + s.duration, 0) : Math.max(3, c.duration || 8));
           const total = durs.reduce((a, b) => a + b, 0);
           let pos = elapsed % total, idx = 0;
-          while (idx < list.length - 1 && pos >= durs[idx]) { pos -= durs[idx]; idx++; }
-          cardA = list[idx];
-          cardB = list[(idx + 1) % list.length];
-          const dur = durs[idx];
-          const fadeStart = Math.max(0.5, dur - FADE_DUR);
-          p = Math.min(1, pos / fadeStart);
-          if (pos >= fadeStart) alpha = (pos - fadeStart) / Math.max(0.001, dur - fadeStart);
-          viewerTitle.textContent = `${cardA.title} (${cardA.container})`;
+          while (idx < cards.length - 1 && pos >= durs[idx]) { pos -= durs[idx]; idx++; }
+          const cardA = cards[idx], cardB = cards[(idx + 1) % cards.length];
+          const dur = durs[idx], fadeStart = Math.max(0.5, dur - FADE_DUR);
+          out = evalCardAt(cardA, pos, elapsed);
+          if (pos >= fadeStart) {
+            const alpha = (pos - fadeStart) / Math.max(0.001, dur - fadeStart);
+            const nextOut = evalCardAt(cardB, 0, elapsed);
+            out.grid = crossfade(out.grid, nextOut.grid, alpha, (elapsed * 20) | 0);
+            if (alpha > 0.5) { out.cls = nextOut.cls; out.isCarn = nextOut.isCarn; out.label = nextOut.label; }
+          }
         } else {
-          cardA = state.cards.find(c => c.id === currentCardId) || list[0];
-          cardB = cardA;
-          const dur = Math.max(2.5, cardA.duration || 6);
-          p = (elapsed % dur) / dur;
-          viewerTitle.textContent = cardA.title;
+          const card = cards.find(c => c.id === currentCardId) || cards[0];
+          out = evalCardAt(card, elapsed, elapsed);
         }
-
-        let grid = evalCard(cardA, p, elapsed);
-        let activeCard = cardA;
-        if (alpha > 0) {
-          grid = crossfade(grid, evalCard(cardB, 0, elapsed), alpha, (elapsed * 20) | 0);
-          if (alpha > 0.5) activeCard = cardB;
-        }
-        screenEl.innerHTML = renderColored(grid, activeCard);
+        viewerTitle.textContent = out.label;
+        screenEl.innerHTML = renderColored(out.grid, out.cls, out.isCarn);
         rafId = requestAnimationFrame(frame);
       }
 
-      tabsEl.onclick = (e) => {
-        const tab = e.target.dataset.tab;
-        if (!tab) return;
-        activeContainer = tab;
-        renderShop();
-      };
-
       gridEl.onclick = (e) => {
-        const openId = e.target.dataset.open;
-        const delId = e.target.dataset.del;
+        const openId = e.target.dataset.open, delId = e.target.dataset.del, renameId = e.target.dataset.rename;
         if (openId) openViewer(openId);
+        if (renameId) {
+          const inp = e.target.closest(".card")?.querySelector("input");
+          if (inp) saveTitle(renameId, inp.value);
+        }
         if (delId) {
           localState.cards = localState.cards.filter(c => c.id !== delId);
-          saveLocal(localState);
-          state = mergeStates(remoteState, localState);
+          delete localState.titles[delId];
+          saveLocal();
           renderShop();
         }
       };
 
-      document.getElementById("btn-back").onclick = closeViewer;
-      btnLoop.onclick = () => {
-        loopContainer = !loopContainer;
-        btnLoop.textContent = `Цикл контейнера: ${loopContainer ? "вкл" : "выкл"}`;
+      gridEl.onkeydown = (e) => {
+        if (e.key === "Enter" && e.target.matches(".title-edit input")) {
+          const id = e.target.closest(".card")?.dataset.id;
+          if (id) saveTitle(id, e.target.value);
+        }
       };
+
+      document.getElementById("btn-back").onclick = closeViewer;
+      btnLoop.onclick = () => { loopAll = !loopAll; btnLoop.textContent = `Цикл всех: ${loopAll ? "вкл" : "выкл"}`; };
 
       const panelEl = document.getElementById("creator-panel");
       document.getElementById("btn-toggle-creator").onclick = () => panelEl.classList.toggle("open");
 
-      document.getElementById("btn-add-container").onclick = () => {
-        const inp = document.getElementById("new-container");
-        const name = inp.value.trim();
-        if (!name || name === "Все" || state.containers.includes(name)) return;
-        localState.containers.push(name);
-        saveLocal(localState);
-        state = mergeStates(remoteState, localState);
-        activeContainer = name;
-        inp.value = "";
+      const txtInput = document.getElementById("txt-file-input");
+      document.getElementById("btn-load-txt").onclick = () => txtInput.click();
+      txtInput.onchange = async () => {
+        for (const f of Array.from(txtInput.files || [])) {
+          if (!f.name.toLowerCase().endsWith(".txt")) continue;
+          localState.cards.push(parseTxtAnim(f.name, await f.text()));
+        }
+        saveLocal();
         renderShop();
+        txtInput.value = "";
       };
 
       document.getElementById("btn-save-card").onclick = () => {
         const title = document.getElementById("card-title").value.trim();
         const art = document.getElementById("card-art").value;
         if (!title || !art.trim()) return;
-        const container = cardContainerSel.value || state.containers[0] || "Основное";
+        const effects = Array.from(document.querySelectorAll("#effects-box input:checked")).map(el => el.value);
+        const frames = art.split(/\r?\n\s*(?:---+|===+)\s*\r?\n/g).filter(Boolean);
         localState.cards.push({
-          id: "card_" + Date.now(),
+          id: "anim_" + Date.now(),
           title,
-          container,
+          effects,
           color: document.getElementById("card-color").value,
-          duration: Math.max(2, Math.min(30, +document.getElementById("card-dur").value || 7)),
-          art,
-          preview: art.split("\n").slice(0, 4).join("\n")
+          duration: Math.max(3, Math.min(30, +document.getElementById("card-dur").value || 8)),
+          ...(frames.length > 1 ? { frames, fps: 8 } : { art })
         });
-        saveLocal(localState);
-        state = mergeStates(remoteState, localState);
         document.getElementById("card-title").value = "";
         document.getElementById("card-art").value = "";
+        saveLocal();
         renderShop();
-      };
-
-      document.getElementById("btn-export").onclick = () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "cards.json";
-        a.click();
-      };
-
-      const importInput = document.getElementById("import-file");
-      document.getElementById("btn-import").onclick = () => importInput.click();
-      importInput.onchange = async () => {
-        const file = importInput.files && importInput.files[0];
-        if (!file) return;
-        try {
-          const parsed = JSON.parse(await file.text());
-          if (Array.isArray(parsed.cards) && Array.isArray(parsed.containers)) {
-            localState = parsed;
-            saveLocal(localState);
-            state = mergeStates(remoteState, localState);
-            activeContainer = "Все";
-            renderShop();
-          }
-        } catch (_) {}
       };
 
       document.getElementById("btn-reset-local").onclick = () => {
-        localState = { containers: [], cards: [] };
-        saveLocal(localState);
-        state = mergeStates(remoteState, localState);
-        activeContainer = "Все";
+        localState = { cards: [], titles: {} };
+        saveLocal();
         renderShop();
       };
 
-      async function loadRemoteCards() {
+      async function loadRootTxtAnims() {
         try {
-          const res = await fetch(`./cards.json?t=${Date.now()}`, { cache: "no-store" });
+          const res = await fetch(`./anims.json?t=${Date.now()}`, { cache: "no-store" });
           if (!res.ok) return;
-          const parsed = await res.json();
-          if (Array.isArray(parsed.cards) && Array.isArray(parsed.containers)) {
-            remoteState = parsed;
-            state = mergeStates(remoteState, localState);
-            renderShop();
+          const files = await res.json();
+          if (!Array.isArray(files)) return;
+          const loaded = [];
+          for (const name of files) {
+            if (typeof name !== "string" || !name.toLowerCase().endsWith(".txt")) continue;
+            const r = await fetch(`./${name.replace(/^\.\//, "")}?t=${Date.now()}`, { cache: "no-store" });
+            if (!r.ok) continue;
+            loaded.push(parseTxtAnim(name, await r.text()));
           }
+          repoCards = DEFAULT_CARDS.concat(loaded);
+          renderShop();
         } catch (_) {}
       }
 
+      window.addEventListener("resize", fitThumbs);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && !viewerActive) updateThumbnails(); });
+
       renderShop();
-      loadRemoteCards();
+      loadRootTxtAnims();
+      setInterval(updateThumbnails, 160);
     })();
   </script>
 </body>
